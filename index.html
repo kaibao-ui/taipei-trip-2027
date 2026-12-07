@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>2027臺北3天2夜的旅遊規劃｜智慧行動隨身手冊</title>
+
+    <!-- Leaflet.js 免費開源 CDN (無需 API Key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <style>
+        /* =========================================
+       1. 變數與基礎重置 (Modern Taiwan Travel UI)
+       ========================================= */
+        :root {
+            --ocean-deep: #0b3954;
+            --ocean-mid: #087e8b;
+            --ocean-light: #e0f4f8;
+            --sky-tint: #f3f9fc;
+            --mrt-blue: #0070bd;
+            /* 台北捷運板南線藍 */
+            --mrt-red: #e3002c;
+            /* 台北捷運淡水信義線紅 */
+            --redhouse-brick: #b84a39;
+            /* 西門紅樓磚紅 */
+            --gold-accent: #f59e0b;
+            --map-green: #15803d;
+            --map-bg: #dcfce7;
+            --tel-blue: #0369a1;
+            --tel-bg: #e0f2fe;
+            --text-main: #1e293b;
+            --text-sub: #475569;
+            --text-muted: #64748b;
+            --card-bg: #ffffff;
+            --border-soft: #e2e8f0;
+            --radius-card: 14px;
+            --shadow-card: 0 6px 20px rgba(11, 57, 84, 0.08);
+            --transition-smooth: all 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            /* 杜絕手機橫向溢出 */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--sky-tint);
+            color: var(--text-main);
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        /* =========================================
+       2. 頂部橫幅 (Header with Taipei 101 SVG)
+       ========================================= */
+        .hero-header {
+            position: relative;
+            background: linear-gradient(135deg, var(--ocean-deep) 0%, #10557a 55%, var(--ocean-mid) 100%);
+            color: #ffffff;
+            padding: 32px 18px 44px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(11, 57, 84, 0.22);
+        }
+
+        .skyline-deco {
+            position: absolute;
+            right: -10px;
+            bottom: -4px;
+            width: 190px;
+            height: 190px;
+            opacity: 0.14;
+            pointer-events: none;
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .tag-duration {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        .tag-date {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--gold-accent);
+            color: #0f172a;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        .hero-title {
+            font-size: 1.65rem;
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        }
+
+        .hero-subtitle {
+            font-size: 0.98rem;
+            color: #cdebf3;
+            font-weight: 500;
+            margin-bottom: 14px;
+        }
+
+        .mrt-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mrt-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--text-main);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        .dot-bl {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--mrt-blue);
+        }
+
+        .dot-r {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--mrt-red);
+        }
+
+        .dot-rh {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--redhouse-brick);
+        }
+
+        /* =========================================
+       3. 主容器與快捷操作列
+       ========================================= */
+        .container {
+            width: 100%;
+            max-width: 680px;
+            margin: -20px auto 44px;
+            padding: 0 16px;
+            position: relative;
+            z-index: 3;
+        }
+
+        .control-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .btn-action {
+            flex: 1;
+            min-height: 44px;
+            padding: 10px 14px;
+            border: none;
+            border-radius: var(--radius-card);
+            background: var(--card-bg);
+            color: var(--ocean-deep);
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: var(--shadow-card);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-action:active {
+            transform: scale(0.98);
+            background: var(--ocean-light);
+        }
+
+        /* =========================================
+       4. Leaflet.js 互動地圖區塊樣式 (380px 高度)
+       ========================================= */
+        .map-section-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-soft);
+        }
+
+        .map-card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .map-card-title {
+            font-size: 1.06rem;
+            font-weight: 800;
+            color: var(--ocean-deep);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--sky-tint);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        #taipeiMap {
+            width: 100%;
+            height: 380px;
+            /* 指定高度約 380px */
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            z-index: 1;
+        }
+
+        /* 左上角縮放按鈕觸控最佳化 */
+        .leaflet-top.leaflet-left .leaflet-control-zoom a {
+            width: 38px;
+            height: 38px;
+            line-height: 38px;
+            font-size: 18px;
+            color: var(--ocean-deep);
+        }
+
+        /* 右上角圖層控制器與全景全覽按鈕間距與樣式 */
+        .leaflet-top.leaflet-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            /* 避免控制項彼此重疊干擾 */
+        }
+
+        .leaflet-control-layers {
+            border-radius: 10px !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+        }
+
+        .leaflet-control-layers-toggle {
+            width: 44px !important;
+            height: 44px !important;
+            background-size: 20px 20px !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-fit-bounds {
+            min-height: 44px;
+            padding: 0 12px;
+            background: #ffffff;
+            color: var(--ocean-deep);
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-fit-bounds:hover,
+        .btn-fit-bounds:active {
+            background: var(--ocean-light);
+            color: var(--ocean-deep);
+        }
+
+        /* Popup 內容樣式 */
+        .custom-popup .popup-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 5px;
+            color: #ffffff;
+            background: var(--ocean-deep);
+            margin-bottom: 4px;
+        }
+
+        .custom-popup .popup-title {
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .custom-popup .popup-desc {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            line-height: 1.45;
+        }
+
+        .custom-popup .popup-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 36px;
+            width: 100%;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: var(--map-bg);
+            color: var(--map-green);
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-decoration: none;
+            border: 1px solid #86efac;
+        }
+
+        /* =========================================
+       5. 智慧行動按鈕群組 (Maps 導航 & 一鍵直撥 & 電子憑證)
+       ========================================= */
+        .smart-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-smart {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 44px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            flex: 1 1 auto;
+        }
+
+        .btn-smart:active {
+            transform: scale(0.97);
+        }
+
+        .btn-map {
+            background-color: var(--map-bg);
+            color: var(--map-green);
+            border: 1px solid #bbf7d0;
+        }
+
+        .btn-tel {
+            background-color: var(--tel-bg);
+            color: var(--tel-blue);
+            border: 1px solid #bae6fd;
+        }
+
+        .btn-voucher {
+            background: linear-gradient(135deg, var(--ocean-deep), var(--mrt-blue));
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 112, 189, 0.25);
+        }
+
+        /* =========================================
+       6. 手風琴共用結構 (住宿卡片 & 每日行程卡片)
+       ========================================= */
+        .accordion-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            border: 1px solid var(--border-soft);
+            transition: var(--transition-smooth);
+        }
+
+        .accordion-header {
+            width: 100%;
+            min-height: 64px;
+            padding: 14px 16px;
+            background: #ffffff;
+            border: none;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: background-color 0.25s ease;
+        }
+
+        .accordion-header:hover {
+            background-color: #f8fafc;
+        }
+
+        .accordion-header[aria-expanded="true"] {
+            background: linear-gradient(90deg, #f0f9ff 0%, #ffffff 100%);
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .header-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .badge-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill-tag {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #ffffff;
+            background: var(--ocean-deep);
+            padding: 2px 10px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .pill-tag.hotel {
+            background: var(--ocean-mid);
+        }
+
+        .pill-tag.day2 {
+            background: var(--mrt-red);
+        }
+
+        .pill-tag.day3 {
+            background: var(--mrt-blue);
+        }
+
+        .date-small {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .main-card-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        .chevron-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--sky-tint);
+            color: var(--ocean-deep);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.32s ease, background-color 0.25s ease;
+        }
+
+        .accordion-header[aria-expanded="true"] .chevron-icon {
+            transform: rotate(180deg);
+            background: var(--ocean-deep);
+            color: #ffffff;
+        }
+
+        .accordion-panel {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .accordion-panel.open {
+            grid-template-rows: 1fr;
+        }
+
+        .accordion-panel-inner {
+            overflow: hidden;
+        }
+
+        .card-body {
+            padding: 16px;
+        }
+
+        /* =========================================
+       7. 住宿規劃專屬卡片樣式
+       ========================================= */
+        .hotel-highlight {
+            background: var(--sky-tint);
+            border-left: 4px solid var(--ocean-mid);
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .checkin-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0;
+        }
+
+        .checkin-box {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .checkin-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .checkin-time {
+            display: block;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--ocean-deep);
+            margin: 2px 0;
+        }
+
+        .checkin-note {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--ocean-mid);
+            font-weight: 600;
+        }
+
+        .clean-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--text-sub);
+        }
+
+        .clean-list li {
+            position: relative;
+            padding-left: 16px;
+            word-break: break-word;
+        }
+
+        .clean-list li::before {
+            content: "•";
+            position: absolute;
+            left: 2px;
+            color: var(--ocean-mid);
+            font-weight: 900;
+        }
+
+        .clean-list strong {
+            color: var(--text-main);
+        }
+
+        /* =========================================
+       8. 垂直時間軸行程節點 (Timeline Stops)
+       ========================================= */
+        .day-theme-banner {
+            background: var(--ocean-light);
+            color: var(--ocean-deep);
+            font-size: 0.86rem;
+            font-weight: 700;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            line-height: 1.45;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 20px;
+            border-left: 2px solid #cbd5e1;
+            margin-left: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .stop-item {
+            position: relative;
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 13px 14px;
+        }
+
+        .stop-item::before {
+            content: "";
+            position: absolute;
+            left: -27px;
+            top: 16px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--ocean-mid);
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 2px var(--ocean-mid);
+        }
+
+        .stop-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .period-tag {
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--ocean-deep);
+            color: #ffffff;
+        }
+
+        .time-range {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--ocean-mid);
+        }
+
+        .stay-duration {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: #e2e8f0;
+            padding: 1px 7px;
+            border-radius: 6px;
+        }
+
+        .stop-title {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .stop-desc {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .food-box {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.86rem;
+            color: #92400e;
+        }
+
+        .food-title {
+            font-weight: 800;
+            display: block;
+            margin-bottom: 2px;
+            color: #b45309;
+        }
+
+        /* =========================================
+       9. 通用卡片、緊急聯絡與行前 Checklist
+       ========================================= */
+        .info-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            padding: 18px 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 1.06rem;
+            font-weight: 800;
+            color: var(--ocean-deep);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--ocean-light);
+        }
+
+        .checklist-progress {
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: var(--ocean-light);
+            color: var(--ocean-deep);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .checklist-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 46px;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition-smooth);
+        }
+
+        .check-item:active {
+            background: var(--ocean-light);
+        }
+
+        .check-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--ocean-mid);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .check-text {
+            font-size: 0.94rem;
+            font-weight: 600;
+            color: var(--text-main);
+            transition: color 0.2s ease;
+        }
+
+        .check-item.checked {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .check-item.checked .check-text {
+            text-decoration: line-through;
+            color: #94a3b8;
+        }
+
+        .checklist-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .btn-reset-list {
+            min-height: 44px;
+            padding: 6px 14px;
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        /* =========================================
+       10. 模擬電子入住確認單彈窗 (Modal)
+       ========================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 999;
+        }
+
+        .modal-backdrop.show {
+            display: flex;
+            animation: fadeIn 0.22s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .voucher-modal {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .voucher-top {
+            background: linear-gradient(135deg, var(--ocean-deep), var(--ocean-mid));
+            color: #ffffff;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .voucher-top h3 {
+            font-size: 1.08rem;
+            font-weight: 800;
+        }
+
+        .btn-close-modal {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .voucher-body {
+            padding: 20px;
+        }
+
+        .voucher-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border-soft);
+            font-size: 0.9rem;
+        }
+
+        .voucher-row span:first-child {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .voucher-row span:last-child {
+            color: var(--text-main);
+            font-weight: 800;
+            text-align: right;
+        }
+
+        .voucher-qr {
+            margin-top: 16px;
+            padding: 14px;
+            background: var(--sky-tint);
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .barcode-sim {
+            height: 42px;
+            margin: 8px auto 6px;
+            width: 82%;
+            background: repeating-linear-gradient(90deg,
+                    #0f172a 0px, #0f172a 3px,
+                    transparent 3px, transparent 6px,
+                    #0f172a 6px, #0f172a 7px,
+                    transparent 7px, transparent 11px);
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 20px;
+            padding-bottom: 12px;
+        }
+
+        @media (max-width: 380px) {
+            .hero-title {
+                font-size: 1.45rem;
+            }
+
+            .checkin-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 頂部橫幅 (Header) -->
+    <header class="hero-header">
+        <svg class="skyline-deco" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <rect x="96" y="8" width="8" height="24" fill="white" />
+            <rect x="88" y="32" width="24" height="14" rx="2" fill="white" />
+            <polygon points="80,46 120,46 114,64 86,64" fill="white" />
+            <polygon points="78,66 122,66 116,84 84,84" fill="white" />
+            <polygon points="76,86 124,86 118,104 82,104" fill="white" />
+            <polygon points="74,106 126,106 120,124 80,124" fill="white" />
+            <polygon points="72,126 128,126 122,144 78,144" fill="white" />
+            <rect x="68" y="146" width="64" height="54" fill="white" />
+            <rect x="24" y="130" width="36" height="70" rx="4" fill="white" />
+            <rect x="140" y="118" width="42" height="82" rx="4" fill="white" />
+        </svg>
+
+        <div class="hero-inner">
+            <div class="badge-row">
+                <span class="tag-duration">🗓️ 3天2夜以上</span>
+                <span class="tag-date">出發日期：2027/1/1 ~ 1/3</span>
+            </div>
+            <h1 class="hero-title">2027臺北3天2夜的旅遊規劃</h1>
+            <p class="hero-subtitle">《2027臺北的旅遊規劃》・智慧行動生活隨身手冊</p>
+
+            <div class="mrt-strip">
+                <span class="mrt-pill"><span class="dot-bl"></span>板南線（藍線）</span>
+                <span class="mrt-pill"><span class="dot-r"></span>淡水信義線（紅線）</span>
+                <span class="mrt-pill"><span class="dot-rh"></span>西門紅樓＆101天際線</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="container">
+        <!-- 快捷操作列 -->
+        <div class="control-bar">
+            <button type="button" class="btn-action" id="btnExpandAll">📂 全部展開手風琴</button>
+            <button type="button" class="btn-action" id="btnCollapseAll">📁 全部收折</button>
+        </div>
+
+        <!-- =========================================
+         新增：Leaflet.js 互動地圖 (高度約 380px)
+         ========================================= -->
+        <section class="map-section-card" aria-label="臺北行程互動地圖">
+            <div class="map-card-header">
+                <h2 class="map-card-title">🗺️ 行程景點＆住宿互動地圖</h2>
+                <div class="map-legend">
+                    <span class="legend-item"><span class="legend-dot" style="background:#087e8b;"></span>住宿</span>
+                    <span class="legend-item"><span class="legend-dot" style="background:#0b3954;"></span>Day 1</span>
+                    <span class="legend-item"><span class="legend-dot" style="background:#e3002c;"></span>Day 2</span>
+                    <span class="legend-item"><span class="legend-dot" style="background:#0070bd;"></span>Day 3</span>
+                </div>
+            </div>
+            <div id="taipeiMap"></div>
+        </section>
+
+        <!-- =========================================
+         機能 3：【🏨 住宿規劃專屬卡片】
+         ========================================= -->
+        <article class="accordion-card">
+            <button type="button" class="accordion-header" aria-expanded="true" aria-controls="panel-hotel">
+                <div class="header-title-group">
+                    <div class="badge-line">
+                        <span class="pill-tag hotel">🏨 精選旅宿</span>
+                        <span class="date-small">連住 2 晚・免搬行李</span>
+                    </div>
+                    <h2 class="main-card-title">桔子商旅 西門店（西門町商圈核心）</h2>
+                </div>
+                <span class="chevron-icon" aria-hidden="true">▼</span>
+            </button>
+
+            <div class="accordion-panel open" id="panel-hotel">
+                <div class="accordion-panel-inner">
+                    <div class="card-body">
+                        <div class="hotel-highlight">
+                            <div class="checkin-grid">
+                                <div class="checkin-box">
+                                    <span class="checkin-label">📥 標準入住 Check-in</span>
+                                    <span class="checkin-time">15:00 後</span>
+                                    <span class="checkin-note">12:00 抵達可先免費寄物</span>
+                                </div>
+                                <div class="checkin-box">
+                                    <span class="checkin-label">📤 標準退房 Check-out</span>
+                                    <span class="checkin-time">11:00 前</span>
+                                    <span class="checkin-note">行程建議 08:15 退房寄北車</span>
+                                </div>
+                            </div>
+
+                            <ul class="clean-list">
+                                <li><strong>房型與設施特色：</strong>簡約明亮設計雙人房型，配備獨立乾濕分離衛浴、免費高速 Wi-Fi 與大廳交誼空間，樓下即達西門徒步區。</li>
+                                <li><strong>交通樞紐優勢：</strong>距離捷運西門站 2 號出口步行約 3～5 分鐘，搭藍線僅 1 站即達台北車站。</li>
+                                <li><strong>用餐與寄物提示：</strong>提供免費寄放行李服務（房價通常不含早餐，可持早餐券或至周邊傳統早餐店享用）。</li>
+                            </ul>
+
+                            <div class="smart-actions">
+                                <a class="btn-smart btn-map"
+                                    href="https://www.google.com/maps/search/?api=1&query=桔子商旅西門店" target="_blank"
+                                    rel="noopener noreferrer">
+                                    📍 Google Maps 導航
+                                </a>
+                                <a class="btn-smart btn-tel" href="tel:0223115556">
+                                    📞 撥打飯店櫃台
+                                </a>
+                                <button type="button" class="btn-smart btn-voucher" id="btnOpenVoucher">
+                                    🎫 電子入住確認單
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- =========================================
+         DAY 1 行程卡片
+         ========================================= -->
+        <article class="accordion-card">
+            <button type="button" class="accordion-header" aria-expanded="true" aria-controls="panel-day1">
+                <div class="header-title-group">
+                    <div class="badge-line">
+                        <span class="pill-tag">DAY 1</span>
+                        <span class="date-small">2027/01/01 (五)</span>
+                    </div>
+                    <h3 class="main-card-title">南投出發 ➔ 台北地下街挖寶 ➔ 西門町夜未眠</h3>
+                </div>
+                <span class="chevron-icon" aria-hidden="true">▼</span>
+            </button>
+
+            <div class="accordion-panel open" id="panel-day1">
+                <div class="accordion-panel-inner">
+                    <div class="card-body">
+                        <div class="day-theme-banner">
+                            🎯 今日主軸：搭乘國光客運北上 ➔ 飯店寄放行李 ➔ 台北車站地下街（動漫／美食） ➔ 入住飯店 ➔ 西門町商圈晚餐與散策
+                        </div>
+
+                        <div class="timeline">
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">上午</span>
+                                    <span class="time-range">08:00 - 11:30</span>
+                                    <span class="stay-duration">停留 3.5 小時</span>
+                                </div>
+                                <h4 class="stop-title">南投出發前往台北（國光客運 1831）</h4>
+                                <p class="stop-desc">
+                                    08:00 前於南投總站（家樂福）集合，搭乘<strong>國光客運 1831 班次</strong>直達台北轉運站。抵達後先確認或購買第三天 15:10
+                                    回程車票，並於捷運客服中心購買「台北捷運 72 小時票」。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍱 必吃在地美食</span>
+                                    客運車上自備輕食或水
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=台北轉運站" target="_blank"
+                                        rel="noopener noreferrer">📍 導航台北轉運站</a>
+                                    <a class="btn-smart btn-tel" href="tel:0800010138">📞 國光客運客服</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">中午</span>
+                                    <span class="time-range">11:45 - 12:15</span>
+                                    <span class="stay-duration">停留 30 分鐘</span>
+                                </div>
+                                <h4 class="stop-title">桔子商旅西門店（寄放行李）</h4>
+                                <p class="stop-desc">
+                                    從台北車站搭捷運<strong>藍線（往頂埔方向）</strong>至西門站 2 號出口，步行至飯店先寄放行李，輕裝展開行程。
+                                </p>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=桔子商旅西門店" target="_blank"
+                                        rel="noopener noreferrer">📍 導航至飯店</a>
+                                    <a class="btn-smart btn-tel" href="tel:0223115556">📞 聯絡飯店寄物</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">下午</span>
+                                    <span class="time-range">12:15 - 17:00</span>
+                                    <span class="stay-duration">停留 4.5 小時</span>
+                                </div>
+                                <h4 class="stop-title">台北地下街（Y區 / K區 / Z區）</h4>
+                                <p class="stop-desc">
+                                    搭捷運藍線返回台北車站，暢遊全台灣最長的地下商店街：<strong>Y區</strong>（動漫模型與扭蛋公仔聖地）、<strong>K區</strong>（誠品書香與文創）、<strong>Z區</strong>（平價美食與雜貨）。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍜 必吃在地美食</span>
+                                    • <strong>Z區平價美食街</strong>（牛肉麵、日式丼飯、鐵板燒）<br />
+                                    • <strong>Y區特色點心</strong>（可麗餅、手搖飲、印度甩餅）
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=台北地下街Y區" target="_blank"
+                                        rel="noopener noreferrer">📍 導航台北地下街</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">晚上</span>
+                                    <span class="time-range">17:00 - 18:00</span>
+                                    <span class="stay-duration">停留 1 小時</span>
+                                </div>
+                                <h4 class="stop-title">辦理飯店入住（Check-in）</h4>
+                                <p class="stop-desc">
+                                    搭捷運藍線回西門站，正式辦理進房手續，回房間放戰利品並稍作休息、充電體力。
+                                </p>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=桔子商旅西門店" target="_blank"
+                                        rel="noopener noreferrer">📍 導航回飯店</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">晚上</span>
+                                    <span class="time-range">18:00 - 21:00</span>
+                                    <span class="stay-duration">停留 3 小時</span>
+                                </div>
+                                <h4 class="stop-title">西門町徒步區 &amp; 西門紅樓</h4>
+                                <p class="stop-desc">
+                                    步行逛遍西門町潮流商圈，並前往百年古蹟<strong>西門紅樓</strong>（八角樓建築與文創市集）拍照打卡，感受台北最熱鬧的夜生活氛圍。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🥢 必吃在地美食</span>
+                                    • <strong>阿宗麵線</strong>（經典柴魚大腸麵線）<br />
+                                    • <strong>天天利美食坊</strong>（半熟蛋滷肉飯、蚵仔煎）<br />
+                                    • <strong>成都楊桃冰</strong> 或 <strong>幸福堂黑糖珍奶</strong>
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=西門紅樓" target="_blank"
+                                        rel="noopener noreferrer">📍 導航西門紅樓</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- =========================================
+         DAY 2 行程卡片
+         ========================================= -->
+        <article class="accordion-card">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="panel-day2">
+                <div class="header-title-group">
+                    <div class="badge-line">
+                        <span class="pill-tag day2">DAY 2</span>
+                        <span class="date-small">2027/01/02 (六)</span>
+                    </div>
+                    <h3 class="main-card-title">八里左岸單車 ➔ 淡水古蹟夕陽 ➔ 北投溫泉 ➔ 士林夜市</h3>
+                </div>
+                <span class="chevron-icon" aria-hidden="true">▼</span>
+            </button>
+
+            <div class="accordion-panel" id="panel-day2">
+                <div class="accordion-panel-inner">
+                    <div class="card-body">
+                        <div class="day-theme-banner">
+                            🎯 今日主軸：捷運紅線一路向北（八里 ➔ 淡水 ➔ 新北投） ➔ 往南順遊士林夜市 ➔ 返回西門町休息
+                        </div>
+
+                        <div class="timeline">
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">上午</span>
+                                    <span class="time-range">08:00 - 09:00</span>
+                                    <span class="stay-duration">停留 1 小時</span>
+                                </div>
+                                <h4 class="stop-title">西門町早餐時光</h4>
+                                <p class="stop-desc">早起於飯店周邊傳統早餐店享用中式早餐（或使用飯店配合之早餐券）。</p>
+                                <div class="food-box">
+                                    <span class="food-title">🥟 必吃在地美食</span>
+                                    <strong>永和豆漿大王</strong>（蛋餅、燒餅油條、冰豆漿）
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=西門町永和豆漿大王" target="_blank"
+                                        rel="noopener noreferrer">📍 導航早餐店</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">上午</span>
+                                    <span class="time-range">09:00 - 13:00</span>
+                                    <span class="stay-duration">停留 4 小時</span>
+                                </div>
+                                <h4 class="stop-title">八里左岸單車 &amp; 十三行博物館</h4>
+                                <p class="stop-desc">
+                                    搭藍線至北車轉<strong>紅線直達淡水站</strong>，轉搭渡輪（單程約 40 元，可刷悠遊卡）前往八里，租借腳踏車沿左岸騎乘約 2.5
+                                    公里至<strong>十三行博物館</strong>（學生證免費入場）。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍩 必吃在地美食</span>
+                                    • <strong>八里渡船頭雙胞胎</strong>（姊妹雙胞胎、甜甜圈）<br />
+                                    • <strong>花枝燒</strong> &amp; <strong>孔雀蛤</strong>
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=新北市立十三行博物館"
+                                        target="_blank" rel="noopener noreferrer">📍 導航十三行博物館</a>
+                                    <a class="btn-smart btn-tel" href="tel:0226191313">📞 博物館服務台</a>
+                                    <a class="btn-smart btn-tel" href="tel:0226105210">🚲 八里單車租借洽詢</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">下午</span>
+                                    <span class="time-range">13:00 - 15:45</span>
+                                    <span class="stay-duration">停留 2.75 小時</span>
+                                </div>
+                                <h4 class="stop-title">淡水老街 &amp; 河岸古蹟散步</h4>
+                                <p class="stop-desc">
+                                    搭渡輪返回淡水享用午餐，午後沿金色水岸漫步至<strong>馬偕醫館</strong>、<strong>小白宮</strong>或在河岸咖啡廳小憩。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍲 必吃在地美食</span>
+                                    • <strong>淡水阿給</strong>（文化阿給或老牌阿給）<br />
+                                    • <strong>可口魚丸湯</strong> &amp; <strong>阿婆鐵蛋</strong> &amp; <strong>緣味古早味蛋糕</strong>
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=淡水老街" target="_blank"
+                                        rel="noopener noreferrer">📍 導航淡水老街</a>
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=前清淡水關稅務司官邸小白宮"
+                                        target="_blank" rel="noopener noreferrer">📍 導航小白宮</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">下午</span>
+                                    <span class="time-range">15:45 - 17:35</span>
+                                    <span class="stay-duration">停留 1.75 小時</span>
+                                </div>
+                                <h4 class="stop-title">新北投溫泉區散步</h4>
+                                <p class="stop-desc">
+                                    搭紅線至北投站轉乘<strong>新北投支線</strong>，參觀全台首座綠建築<strong>北投圖書館</strong>、和洋折衷<strong>北投溫泉博物館</strong>（免費）及<strong>地熱谷</strong>。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍜 必吃在地美食</span>
+                                    • <strong>滿來溫泉拉麵</strong>（溫泉蛋、叉燒拉麵）<br />
+                                    • <strong>高記茶莊</strong>（無憂茶、袋裝紅茶）
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=北投溫泉博物館" target="_blank"
+                                        rel="noopener noreferrer">📍 導航北投溫泉博物館</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">晚上</span>
+                                    <span class="time-range">17:35 - 20:00</span>
+                                    <span class="stay-duration">停留 2.5 小時</span>
+                                </div>
+                                <h4 class="stop-title">士林夜市美食大賞 &amp; 返回西門町</h4>
+                                <p class="stop-desc">
+                                    搭紅線至<strong>劍潭站（1號出口）</strong>品嚐夜市小吃，20:00 搭紅線轉藍線回西門站飯店休息。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍗 必吃在地美食</span>
+                                    • <strong>豪大大雞排</strong> / <strong>家鄉碳烤香雞排</strong><br />
+                                    • <strong>忠誠號蚵仔煎</strong> &amp; <strong>十全藥燉排骨</strong> &amp;
+                                    <strong>老士林大餅包小餅</strong>
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=士林夜市" target="_blank"
+                                        rel="noopener noreferrer">📍 導航士林夜市</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- =========================================
+         DAY 3 行程卡片
+         ========================================= -->
+        <article class="accordion-card">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="panel-day3">
+                <div class="header-title-group">
+                    <div class="badge-line">
+                        <span class="pill-tag day3">DAY 3</span>
+                        <span class="date-small">2027/01/03 (日)</span>
+                    </div>
+                    <h3 class="main-card-title">退房北車寄物 ➔ 松菸文創園區 ➔ 遠東 Garden City ➔ 返抵南投</h3>
+                </div>
+                <span class="chevron-icon" aria-hidden="true">▼</span>
+            </button>
+
+            <div class="accordion-panel" id="panel-day3">
+                <div class="accordion-panel-inner">
+                    <div class="card-body">
+                        <div class="day-theme-banner">
+                            🎯 今日主軸：退房 ➔ 台北車站寄放行李 ➔ 藍線往東（松菸 ➔ 臺北大巨蛋商場） ➔ 北車領行李搭客運返家
+                        </div>
+
+                        <div class="timeline">
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">上午</span>
+                                    <span class="time-range">07:30 - 09:10</span>
+                                    <span class="stay-duration">停留 1.5 小時</span>
+                                </div>
+                                <h4 class="stop-title">西門町早餐 &amp; 退房 &amp; 北車寄物</h4>
+                                <p class="stop-desc">
+                                    享用早餐後於 <strong>08:15
+                                        前辦理退房</strong>，搭藍線至台北車站，將行李寄放於靠近轉運站通道的置物櫃（務必拍下<strong>置物櫃編號與對面店家標誌</strong>）。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">☕ 必吃在地美食</span>
+                                    <strong>蜂大咖啡</strong>（火腿蛋吐司配冰滴咖啡）或西門町周邊早餐店
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=蜂大咖啡" target="_blank"
+                                        rel="noopener noreferrer">📍 導航蜂大咖啡</a>
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=台北車站" target="_blank"
+                                        rel="noopener noreferrer">📍 導航台北車站</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">上午</span>
+                                    <span class="time-range">09:10 - 11:30</span>
+                                    <span class="stay-duration">停留 2 小時</span>
+                                </div>
+                                <h4 class="stop-title">松山文創園區（松菸）</h4>
+                                <p class="stop-desc">
+                                    搭捷運<strong>藍線</strong>至<strong>國父紀念館站（5號出口）</strong>，漫步日治時期菸廠古蹟建築群、巴洛克花園、文創設計小店與誠品生活松菸店。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🥖 必吃在地美食</span>
+                                    <strong>吳寶春麥方店</strong>（松菸店冠軍麵包）&amp; 園區文青咖啡廳
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=松山文創園區" target="_blank"
+                                        rel="noopener noreferrer">📍 導航松山文創園區</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">中午</span>
+                                    <span class="time-range">11:30 - 13:30</span>
+                                    <span class="stay-duration">停留 2 小時</span>
+                                </div>
+                                <h4 class="stop-title">遠東 Garden City（臺北大巨蛋商場）</h4>
+                                <p class="stop-desc">
+                                    由松菸步行 3 分鐘無縫串聯隔壁台北最新地標——<strong>臺北大巨蛋商場</strong>，吹冷氣逛街並享用豐盛午餐。
+                                </p>
+                                <div class="food-box">
+                                    <span class="food-title">🍔 必吃在地美食</span>
+                                    <strong>遠東 Garden City 潮流美食區</strong>（多國人氣餐廳、漢堡、日式料理與特色甜點）
+                                </div>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=遠東Garden+City+臺北大巨蛋"
+                                        target="_blank" rel="noopener noreferrer">📍 導航遠東 Garden City</a>
+                                </div>
+                            </div>
+
+                            <div class="stop-item">
+                                <div class="stop-meta">
+                                    <span class="period-tag">下午</span>
+                                    <span class="time-range">13:30 - 18:40</span>
+                                    <span class="stay-duration">返程平安賦歸</span>
+                                </div>
+                                <h4 class="stop-title">北車領行李 ➔ 15:10 國光客運 1831 返回南投</h4>
+                                <p class="stop-desc">
+                                    <strong>14:00 準時離開大巨蛋區域</strong>搭藍線回北車領行李，步行至台北轉運站月台搭乘 15:10 班次，預計 18:40 抵達南投總站。
+                                </p>
+                                <div class="smart-actions">
+                                    <a class="btn-smart btn-map"
+                                        href="https://www.google.com/maps/search/?api=1&query=台北轉運站" target="_blank"
+                                        rel="noopener noreferrer">📍 導航台北轉運站</a>
+                                    <a class="btn-smart btn-tel" href="tel:0800010138">📞 國光客運查詢</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- =========================================
+         機能 4：【行前行李檢查清單（Checklist）】
+         ========================================= -->
+        <section class="info-card" aria-label="行前行李檢查清單">
+            <div class="section-heading">
+                <span>🧳 行前行李檢查清單（Checklist）</span>
+                <span class="checklist-progress" id="checklistProgress">已完成 0 / 8</span>
+            </div>
+
+            <div class="checklist-grid" id="checklistContainer">
+                <label class="check-item" data-id="item-idcard">
+                    <input type="checkbox" />
+                    <span class="check-text">🪪 身分證（國光客運取票 / 住宿登記必備）</span>
+                </label>
+                <label class="check-item" data-id="item-healthcard">
+                    <input type="checkbox" />
+                    <span class="check-text">🏥 健保卡</span>
+                </label>
+                <label class="check-item" data-id="item-studentcard">
+                    <input type="checkbox" />
+                    <span class="check-text">🎓 學生證（十三行博物館免費入場優惠）</span>
+                </label>
+                <label class="check-item" data-id="item-easycard">
+                    <input type="checkbox" />
+                    <span class="check-text">💳 悠遊卡（捷運 / 八里渡輪 / 便利商店）</span>
+                </label>
+                <label class="check-item" data-id="item-sunscreen">
+                    <input type="checkbox" />
+                    <span class="check-text">🧴 防曬乳（八里左岸騎單車 / 淡水河岸防曬）</span>
+                </label>
+                <label class="check-item" data-id="item-powerbank">
+                    <input type="checkbox" />
+                    <span class="check-text">🔋 行動電源 &amp; 手機充電線</span>
+                </label>
+                <label class="check-item" data-id="item-medicine">
+                    <input type="checkbox" />
+                    <span class="check-text">💊 個人藥品（暈車藥、腸胃藥、OK繃）</span>
+                </label>
+                <label class="check-item" data-id="item-umbrella">
+                    <input type="checkbox" />
+                    <span class="check-text">🌂 輕便摺疊雨具 &amp; 好走的運動鞋</span>
+                </label>
+            </div>
+
+            <div class="checklist-actions">
+                <button type="button" class="btn-reset-list" id="btnResetChecklist">🔄 重設全部勾選</button>
+            </div>
+        </section>
+
+        <!-- =========================================
+         緊急聯絡與貼心提醒卡片
+         ========================================= -->
+        <section class="info-card" aria-label="緊急聯絡與貼心提醒">
+            <h2 class="section-heading">🆘 緊急聯絡與一鍵直撥快選</h2>
+            <ul class="clean-list" style="margin-bottom: 12px;">
+                <li><strong>北車寄物防迷路守則：</strong>第三天早上寄放行李後，務必拍下<strong>「置物櫃編號」</strong>與<strong>「正對面商店招牌」</strong>。</li>
+                <li><strong>最後一天時間控管：</strong>第三天 <strong>14:00 準時離開大巨蛋／松菸</strong>前往北車，避免錯過 15:10 班車。</li>
+            </ul>
+
+            <div class="smart-actions">
+                <a class="btn-smart btn-tel" href="tel:0223115556">🏨 桔子商旅西門店</a>
+                <a class="btn-smart btn-tel" href="tel:0800010138">🚌 國光客運客服</a>
+                <a class="btn-smart btn-tel" href="tel:0221812345">🚇 台北捷運客服</a>
+                <a class="btn-smart btn-tel" href="tel:110">🚓 緊急報案 110</a>
+            </div>
+        </section>
+
+        <footer class="footer-note">
+            2027臺北3天2夜的旅遊規劃 ・ 智慧行動隨身導覽手冊
+        </footer>
+    </main>
+
+    <!-- 模擬電子入住確認單彈窗 (Modal) -->
+    <div class="modal-backdrop" id="voucherModal" role="dialog" aria-modal="true" aria-labelledby="voucherModalTitle">
+        <div class="voucher-modal">
+            <div class="voucher-top">
+                <h3 id="voucherModalTitle">🎫 電子入住確認單 E-Voucher</h3>
+                <button type="button" class="btn-close-modal" id="btnCloseVoucher" aria-label="關閉視窗">✕</button>
+            </div>
+            <div class="voucher-body">
+                <div class="voucher-row"><span>訂單編號</span><span>#TPE-20270101-889</span></div>
+                <div class="voucher-row"><span>下榻旅宿</span><span>桔子商旅 西門店</span></div>
+                <div class="voucher-row"><span>預訂房型</span><span>標準雙人房（含免費寄物）</span></div>
+                <div class="voucher-row"><span>入住日期</span><span>2027/01/01 (五) 15:00 後</span></div>
+                <div class="voucher-row"><span>退房日期</span><span>2027/01/03 (日) 11:00 前</span></div>
+                <div class="voucher-row"><span>住宿晚數</span><span>2 晚（1～2 人入住）</span></div>
+                <div class="voucher-row"><span>付款狀態</span><span style="color: #15803d;">✔ 現場櫃台確認 / 已保留</span></div>
+                <div class="voucher-qr">
+                    <div style="font-size: 0.78rem; font-weight: 700; color: var(--ocean-deep);">
+                        櫃台報到出示條碼（模擬憑證）
+                    </div>
+                    <div class="barcode-sim" aria-hidden="true"></div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); letter-spacing: 2px;">
+                        ORANGE-XIMEN-20270101
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            /* -----------------------------------------
+               1. Leaflet.js 互動地圖初始化
+               ----------------------------------------- */
+            const map = L.map("taipeiMap", {
+                center: [25.085, 121.485],
+                zoom: 11,
+                zoomControl: true // 原生地圖「+ / -」縮放按鈕預設置於左上角 (topleft)
+            });
+
+            // 【防踩坑開源圖磚】預設採用德國開源相容站，避免 file:// 開啟被官方 OSM 403 阻擋
+            const osmDeLayer = L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (OSM.de)'
+            });
+
+            // Google 街道圖磚
+            const googleStreetsLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+                maxZoom: 20,
+                attribution: "&copy; Google Maps"
+            });
+
+            // Google 衛星圖磚
+            const googleSatelliteLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
+                maxZoom: 20,
+                attribution: "&copy; Google Satellite"
+            });
+
+            // ESRI 等高線／地形圖磚 (World Topo Map)
+            const esriTopoLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+                maxZoom: 19,
+                attribution: "Tiles &copy; Esri"
+            });
+
+            // 載入預設圖磚（德國開源相容站）
+            osmDeLayer.addTo(map);
+
+            // 右上角圖層控制器 (topright)
+            const baseLayers = {
+                "OpenStreetMap (德站)": osmDeLayer,
+                "Google 街道": googleStreetsLayer,
+                "Google 衛星": googleSatelliteLayer,
+                "ESRI 等高線圖": esriTopoLayer
+            };
+
+            L.control.layers(baseLayers, null, {
+                position: "topright",
+                collapsed: true
+            }).addTo(map);
+
+            // 標記點資料：住宿 + Day 1 ~ Day 3 主要景點
+            const locations = [
+                {
+                    name: "桔子商旅 西門店",
+                    badge: "🏨 住宿",
+                    color: "#087e8b",
+                    coords: [25.0422, 121.5082],
+                    desc: "連住 2 晚・西門站 2 號出口步行約 3～5 分鐘，Check-in 15:00 / Check-out 11:00。"
+                },
+                {
+                    name: "台北轉運站",
+                    badge: "DAY 1",
+                    color: "#0b3954",
+                    coords: [25.0493, 121.5142],
+                    desc: "08:00 南投搭國光客運 1831 抵達；第三天 15:10 於此搭車返回南投。"
+                },
+                {
+                    name: "台北地下街（Y/K/Z區）",
+                    badge: "DAY 1",
+                    color: "#0b3954",
+                    coords: [25.0486, 121.5135],
+                    desc: "12:15 - 17:00 逛動漫公仔、書香與平價美食。"
+                },
+                {
+                    name: "西門紅樓＆西門徒步區",
+                    badge: "DAY 1",
+                    color: "#0b3954",
+                    coords: [25.0421, 121.5067],
+                    desc: "18:00 - 21:00 享用晚餐、阿宗麵線與西門紅樓夜遊。"
+                },
+                {
+                    name: "十三行博物館（八里左岸）",
+                    badge: "DAY 2",
+                    color: "#e3002c",
+                    coords: [25.1567, 121.4063],
+                    desc: "09:00 - 13:00 淡水搭渡輪至八里騎單車前往參觀史前文化。"
+                },
+                {
+                    name: "淡水老街＆小白宮",
+                    badge: "DAY 2",
+                    color: "#e3002c",
+                    coords: [25.1684, 121.4435],
+                    desc: "13:00 - 15:45 吃阿給、魚丸湯並漫步河岸古蹟。"
+                },
+                {
+                    name: "北投溫泉博物館＆圖書館",
+                    badge: "DAY 2",
+                    color: "#e3002c",
+                    coords: [25.1367, 121.5069],
+                    desc: "15:45 - 17:35 搭新北投支線走訪綠建築圖書館與溫泉博物館。"
+                },
+                {
+                    name: "士林夜市",
+                    badge: "DAY 2",
+                    color: "#e3002c",
+                    coords: [25.0878, 121.5241],
+                    desc: "17:35 - 20:00 劍潭站 1 號出口出發，品嚐夜市經典小吃。"
+                },
+                {
+                    name: "松山文創園區（松菸）",
+                    badge: "DAY 3",
+                    color: "#0070bd",
+                    coords: [25.0439, 121.5606],
+                    desc: "09:10 - 11:30 國父紀念館站 5 號出口，逛菸廠古蹟與文創小店。"
+                },
+                {
+                    name: "遠東 Garden City（臺北大巨蛋）",
+                    badge: "DAY 3",
+                    color: "#0070bd",
+                    coords: [25.0418, 121.5579],
+                    desc: "11:30 - 13:30 松菸步行 3 分鐘串聯，逛商場與享用午餐。"
+                }
+            ];
+
+            const markerGroup = L.featureGroup();
+
+            locations.forEach((loc) => {
+                const iconHtml = `
+          <div style="
+            background: ${loc.color};
+            color: #fff;
+            border: 2px solid #ffffff;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+          ">${loc.badge}</div>
+        `;
+
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: "custom-map-pin",
+                    iconSize: [64, 24],
+                    iconAnchor: [32, 12]
+                });
+
+                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.name)}`;
+                const popupHtml = `
+          <div class="custom-popup">
+            <span class="popup-badge" style="background:${loc.color};">${loc.badge}</span>
+            <div class="popup-title">${loc.name}</div>
+            <div class="popup-desc">${loc.desc}</div>
+            <a class="popup-nav-btn" href="${mapUrl}" target="_blank" rel="noopener noreferrer">
+              📍 開啟 Google Maps 導航
+            </a>
+          </div>
+        `;
+
+                const marker = L.marker(loc.coords, { icon: customIcon })
+                    .bindPopup(popupHtml, { maxWidth: 250 });
+
+                marker.addTo(markerGroup);
+            });
+
+            markerGroup.addTo(map);
+
+            // 初始縮放至包含所有景點與住宿的全景視野
+            function fitAllMarkers() {
+                map.fitBounds(markerGroup.getBounds().pad(0.08));
+            }
+            fitAllMarkers();
+
+            // 右上角自訂「全景全覽」控制項 (與圖層切換器分離於 topright)
+            const FitBoundsControl = L.Control.extend({
+                options: { position: "topright" },
+                onAdd: function () {
+                    const btn = L.DomUtil.create("button", "btn-fit-bounds");
+                    btn.type = "button";
+                    btn.title = "重設地圖至全景全覽";
+                    btn.innerHTML = "🧭 全景全覽";
+
+                    L.DomEvent.disableClickPropagation(btn);
+                    btn.addEventListener("click", () => {
+                        fitAllMarkers();
+                    });
+                    return btn;
+                }
+            });
+            map.addControl(new FitBoundsControl());
+
+            // 手風琴展開後重新計算地圖尺寸，避免高度異常
+            setTimeout(() => map.invalidateSize(), 200);
+
+            /* -----------------------------------------
+               2. 手風琴展開 / 收折邏輯
+               ----------------------------------------- */
+            const headers = document.querySelectorAll(".accordion-header");
+            const btnExpandAll = document.getElementById("btnExpandAll");
+            const btnCollapseAll = document.getElementById("btnCollapseAll");
+
+            function toggleCard(header, forceState = null) {
+                const panelId = header.getAttribute("aria-controls");
+                const panel = document.getElementById(panelId);
+                const isExpanded = header.getAttribute("aria-expanded") === "true";
+                const nextState = forceState !== null ? forceState : !isExpanded;
+
+                header.setAttribute("aria-expanded", String(nextState));
+                panel.classList.toggle("open", nextState);
+            }
+
+            headers.forEach((header) => {
+                header.addEventListener("click", () => toggleCard(header));
+            });
+
+            btnExpandAll.addEventListener("click", () => {
+                headers.forEach((header) => toggleCard(header, true));
+            });
+
+            btnCollapseAll.addEventListener("click", () => {
+                headers.forEach((header) => toggleCard(header, false));
+            });
+
+            /* -----------------------------------------
+               3. 模擬電子入住確認單彈窗邏輯
+               ----------------------------------------- */
+            const voucherModal = document.getElementById("voucherModal");
+            const btnOpenVoucher = document.getElementById("btnOpenVoucher");
+            const btnCloseVoucher = document.getElementById("btnCloseVoucher");
+
+            btnOpenVoucher.addEventListener("click", () => {
+                voucherModal.classList.add("show");
+            });
+
+            btnCloseVoucher.addEventListener("click", () => {
+                voucherModal.classList.remove("show");
+            });
+
+            voucherModal.addEventListener("click", (e) => {
+                if (e.target === voucherModal) {
+                    voucherModal.classList.remove("show");
+                }
+            });
+
+            /* -----------------------------------------
+               4. 行前行李檢查清單 (LocalStorage 狀態記憶)
+               ----------------------------------------- */
+            const STORAGE_KEY = "tpe_2027_checklist_v1";
+            const checkItems = document.querySelectorAll(".check-item");
+            const progressBadge = document.getElementById("checklistProgress");
+            const btnResetChecklist = document.getElementById("btnResetChecklist");
+
+            function loadChecklistState() {
+                try {
+                    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function saveChecklistState(state) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    // 忽略無痕模式儲存限制
+                }
+            }
+
+            function updateProgress() {
+                const total = checkItems.length;
+                const checkedCount = document.querySelectorAll(".check-item input:checked").length;
+                progressBadge.textContent = `已完成 ${checkedCount} / ${total}`;
+            }
+
+            const savedState = loadChecklistState();
+
+            checkItems.forEach((item) => {
+                const id = item.getAttribute("data-id");
+                const checkbox = item.querySelector('input[type="checkbox"]');
+
+                if (savedState[id]) {
+                    checkbox.checked = true;
+                    item.classList.add("checked");
+                }
+
+                checkbox.addEventListener("change", () => {
+                    item.classList.toggle("checked", checkbox.checked);
+                    const currentState = loadChecklistState();
+                    currentState[id] = checkbox.checked;
+                    saveChecklistState(currentState);
+                    updateProgress();
+                });
+            });
+
+            btnResetChecklist.addEventListener("click", () => {
+                checkItems.forEach((item) => {
+                    const checkbox = item.querySelector('input[type="checkbox"]');
+                    checkbox.checked = false;
+                    item.classList.remove("checked");
+                });
+                saveChecklistState({});
+                updateProgress();
+            });
+
+            updateProgress();
+        });
+    </script>
+</body>
+
+</html>
